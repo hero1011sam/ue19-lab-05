@@ -6,8 +6,6 @@ name: ue19-lab-05_docker
 # documentation.
 
 on:
-  schedule:
-    - cron: '25 6 * * *'
   push:
     branches: [ "main" ]
     # Publish semver tags as releases.
