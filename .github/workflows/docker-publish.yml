@@ -69,6 +69,30 @@ jobs:
 
       # Build and push Docker image with Buildx (don't push on PR)
       # https://github.com/docker/build-push-action
+            # 1. Build local, sans push, pour pouvoir scanner l'image
+      - name: Build Docker image (local, for scan)
+        uses: docker/build-push-action@0565240e2d4ab88bba5387d719585280857ece09 # v5.0.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: local-scan:${{ github.sha }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 2. Scan de vulnérabilités avec Trivy : échoue si HIGH ou CRITICAL
+      # https://github.com/aquasecurity/trivy-action
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local-scan:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      # 3. Publication, seulement si le scan a réussi (étapes suivantes ignorées en cas d'échec)
       - name: Build and push Docker image
         id: build-and-push
         uses: docker/build-push-action@0565240e2d4ab88bba5387d719585280857ece09 # v5.0.0
